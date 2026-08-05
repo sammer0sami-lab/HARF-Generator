@@ -1,6 +1,28 @@
+# Python
 .venv/
-output/
 __pycache__/
-**/__pycache__/
 *.pyc
+
+# macOS
 .DS_Store
+
+# Office
+~$*
+
+# Output
+output/
+
+# Input presentations
+input/*.pptx
+
+# Images
+images/
+
+# Pytest
+.pytest_cache/
+
+# VS Code
+.vscode/
+
+# JetBrains
+.idea/
