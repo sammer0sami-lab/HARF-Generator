@@ -1,13 +1,22 @@
 from models.semantic_slide import SemanticSlide
 from semantic.geometry import GeometryEngine
 
+LABELS = {
+    "LOCATION",
+    "STREET",
+    "SIZE",
+    "GPS",
+    "STATUS",
+    "الموقع",
+    "الشارع",
+    "القياس",
+}
+
 
 class SemanticAnalyzer:
     """
-    Converts a raw SlideInfo into a SemanticSlide.
-
-    This class understands the logical structure of a slide
-    rather than simply reading text in sequence.
+    Converts a SlideInfo into a SemanticSlide using
+    PowerPoint geometry instead of text order.
     """
 
     def analyze(self, slide):
@@ -20,64 +29,74 @@ class SemanticAnalyzer:
         geometry = GeometryEngine(slide.shapes)
 
         # -----------------------------------------------------
-        # First image
+        # Photo
         # -----------------------------------------------------
 
         semantic.photo = geometry.find_picture()
 
         # -----------------------------------------------------
-        # First title
+        # Title
         # -----------------------------------------------------
 
         for shape in slide.shapes:
+
             if shape.has_text:
                 semantic.title = shape.text
                 break
 
         # -----------------------------------------------------
-        # English fields
+        # Helper
         # -----------------------------------------------------
 
-        location = geometry.find_by_text("LOCATION")
-        street = geometry.find_by_text("STREET")
-        gps = geometry.find_by_text("GPS")
-        status = geometry.find_by_text("STATUS")
+        def extract(label_text):
 
-        if location:
-            value = geometry.nearest_below(location)
+            label = geometry.find_by_text(label_text)
+
+            if not label:
+                return ""
+
+            value = geometry.nearest_text(
+                label,
+                ignore_labels=LABELS,
+            )
+
             if value:
-                semantic.location_en = value.text
+                return value.text
 
-        if street:
-            value = geometry.nearest_below(street)
-            if value:
-                semantic.street_en = value.text
+            return ""
 
+        # -----------------------------------------------------
+        # English
+        # -----------------------------------------------------
+
+        semantic.location_en = extract("LOCATION")
+        semantic.street_en = extract("STREET")
+
+        # GPS textbox already contains its value
+        gps = geometry.find_contains("GPS")
         if gps:
-            value = geometry.nearest_below(gps)
-            if value:
-                semantic.gps = value.text
+            semantic.gps = (
+                gps.text
+                .replace("GPS", "")
+                .replace(":", "")
+                .strip()
+            )
 
+        # STATUS textbox already contains its value
+        status = geometry.find_contains("STATUS")
         if status:
-            value = geometry.nearest_below(status)
-            if value:
-                semantic.status = value.text
+            semantic.status = (
+                status.text
+                .replace("STATUS", "")
+                .replace(":", "")
+                .strip()
+            )
 
         # -----------------------------------------------------
-        # Arabic fields
+        # Arabic
         # -----------------------------------------------------
 
-        location_ar = geometry.find_by_text("الموقع")
-        street_ar = geometry.find_by_text("الشارع")
-
-        if location_ar:
-            value = geometry.nearest_below(location_ar)
-            if value:
-                semantic.location_ar = value.text
-
-        if street_ar:
-            value = geometry.nearest_below(street_ar)
-            if value:
-                semantic.street_ar = value.text
+        semantic.location_ar = extract("الموقع")
+        semantic.street_ar = extract("الشارع")
 
         return semantic
